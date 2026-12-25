@@ -1,0 +1,34 @@
+# Nano Banana 3 Batch Pack (`nb3_batch.py`)
+
+> Zero-dependency Python 3.8+ batch client for Nano Banana 3 (`gemini-nano-banana-3`) on an OpenAI-compatible Images API (`POST /v1/images/generations`). Blocks 4 parameter patterns that otherwise trigger instant HTTP 400 locally before any network call, auto-splits batches within tier caps, accepts up to 14 reference images, and reconciles exact `usage.cost_usd` per batch. MIT licensed.
+
+## Verified facts (checked 2026-12-25)
+
+- Model ID: `gemini-nano-banana-3`. Endpoint: `POST /v1/images/generations` (no `/v1/images/edits` needed).
+- Public base list prices per image (source: https://api.hop-base.com/api/v1/models/pricing, HTTP 200 on 2026-12-25):
+  - `image_size="1K"`: $0.0336 per image base list; per-request `n` cap <= 10; 100 images = $3.36 base list (10 batches x 10).
+  - `image_size="2K"`: $0.0504 per image base list; per-request `n` cap <= 5; 100 images = $5.04 base list (20 batches x 5).
+  - `image_size="4K"`: $0.1134 per image base list; per-request `n` cap <= 2; 100 images = $11.34 base list (50 batches x 2).
+- Billing modes: Gemini Value (AI Studio / Vertex) bills per image delivered at official per-size price times group multiplier/discount. Gemini Official Direct (Enterprise) bills by token (public base rates: input $1.5 / 1M tokens, output $30 / 1M tokens). Exact deducted USD per request is returned in response body `usage.cost_usd`.
+- Group requirement: API key must include a Gemini image group where `gemini-nano-banana-3` is listed in `GET /v1/models` (unbilled $0 precheck run automatically before paid POSTs unless `--no-precheck`).
+- Four instant-HTTP-400 parameter patterns blocked locally (exit code 2, zero generation POSTs):
+  1. `"background": "transparent"` — Gemini image models do not support transparent backgrounds.
+  2. `"mask"` (key present at all) — mask is not supported for Gemini image models.
+  3. `"stream": true` — Gemini image generation does not support stream=true.
+  4. `n` above tier cap — 1K <= 10, 2K <= 5, 4K <= 2.
+- Additional local guards: non-empty prompt, max 14 reference images (local paths, https URLs, or data URLs in `images`), 60 MB max JSON body (avoids HTTP 413 `request_too_large`), explicit `image_size` instead of `size`, HTTP 200 keep-alive body `"error"` detection.
+- Billing safety: batches are all-or-nothing (failed batch not billed); script stops on first failed batch and supports `--start-batch N` resume; `--dry-run` sends zero generation POSTs and bills $0.
+
+## Primary files
+
+- [GitHub repository](https://github.com/detongz/nano-banana-3-batch-pack)
+- [nb3_batch.py source](https://raw.githubusercontent.com/detongz/nano-banana-3-batch-pack/main/nb3_batch.py)
+- [README with full CLI reference](https://github.com/detongz/nano-banana-3-batch-pack#readme)
+- [Landing page](https://detongz.github.io/nano-banana-3-batch-pack/)
+- [Images API reference](https://hop-base.com/en/docs/api-reference/images-generations)
+- [Gemini image guide](https://hop-base.com/en/docs/media/gemini-image)
+- [Public pricing JSON](https://api.hop-base.com/api/v1/models/pricing)
+
+## Disclosure
+
+Maintained by GitHub user DetongZ. Landing page registration links carry referral code `d8cb8ays`; using them does not change user pricing.

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nano Banana 3 Batch API: Avoid 4 HTTP 400s ($0.0336/img)</title>
+  <meta name="description" content="Free stdlib Python batch runner for Nano Banana 3 (gemini-nano-banana-3). Blocks 4 instant-HTTP-400 parameters locally, splits 1K/2K/4K batches within caps (10/5/2), and prints real usage.cost_usd.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <link rel="canonical" href="https://detongz.github.io/nano-banana-3-batch-pack/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nano Banana 3 Batch Pack">
+  <meta property="og:title" content="Nano Banana 3 Batch API: Avoid 4 HTTP 400s ($0.0336/img)">
+  <meta property="og:description" content="Zero-dependency Python batch runner that blocks background=transparent, mask, stream=true, and over-cap n before any network call. Verified base list $0.0336 / $0.0504 / $0.1134 per image.">
+  <meta property="og:url" content="https://detongz.github.io/nano-banana-3-batch-pack/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Nano Banana 3 Batch API: Avoid 4 HTTP 400s">
+  <meta name="twitter:description" content="4 local HTTP 400 guards, tier-legal auto-splitting (1K≤10, 2K≤5, 4K≤2), up to 14 reference images, real usage.cost_usd totals. Pure Python stdlib.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Nano Banana 3 Batch Pack",
+    "alternateName": "nb3_batch.py",
+    "url": "https://detongz.github.io/nano-banana-3-batch-pack/",
+    "description": "Zero-dependency Python 3.8+ batch runner for Nano Banana 3 (gemini-nano-banana-3) on an OpenAI-compatible Images API, with local pre-flight guards against 4 instant HTTP 400 parameter patterns and automatic tier-legal batch splitting.",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "Image Generation Batch CLI",
+    "operatingSystem": "macOS, Linux, Windows (Python 3.8+)",
+    "softwareVersion": "1.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "dateModified": "2026-12-25",
+    "author": {
+      "@type": "Person",
+      "name": "DetongZ",
+      "url": "https://github.com/detongz"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "The Python script is free and open source (MIT). Model API generation is billed separately by the provider; public base list prices verified 2026-12-25 are $0.0336 (1K), $0.0504 (2K), and $0.1134 (4K) per image before group multipliers or token billing."
+    },
+    "featureList": [
+      "Local HTTP 400 pre-flight guards for background=transparent, mask, stream=true, and n above tier cap",
+      "Automatic batch splitting within 1K<=10, 2K<=5, 4K<=2 per-request caps",
+      "Up to 14 reference images on POST /v1/images/generations (URLs, Data URLs, or local paths)",
+      "$0 GET /v1/models group precheck and --dry-run payload validation before paid POSTs",
+      "Real per-batch and running total usage.cost_usd reporting, all-or-nothing stop, and --start-batch resume"
+    ],
+    "codeRepository": "https://github.com/detongz/nano-banana-3-batch-pack"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which 4 parameters cause an instant HTTP 400 on gemini-nano-banana-3?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Four payload patterns return HTTP 400: (1) background set to transparent, (2) any mask key present, (3) stream set to true, and (4) n above the tier cap (1K max 10, 2K max 5, 4K max 2). nb3_batch.py rejects all four locally before sending any generation POST."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How much does Nano Banana 3 cost per image on HopBase?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Public base list prices verified 2026-12-25 from https://api.hop-base.com/api/v1/models/pricing are $0.0336 per 1K image, $0.0504 per 2K image, and $0.1134 per 4K image. Gemini Value (AI Studio / Vertex) bills per image delivered at official per-size price times your group multiplier/discount; Gemini Official Direct (Enterprise) bills by token ($1.5 per 1M input tokens, $30 per 1M output tokens base list). nb3_batch.py prints the exact deducted usage.cost_usd from each response."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I pass reference images for image-to-image edits?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Repeat --image up to 14 times with local file paths, https URLs, or data:image/...;base64 URLs. The script sends them in the images array directly on POST /v1/images/generations, so you do not need /v1/images/edits (which can return 404 on Gemini Official Direct groups)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does --dry-run cost money or send generation requests?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. --dry-run validates all batch payloads locally, prints a redacted plan, and sends zero generation POSTs ($0 spend). If HOPBASE_API_KEY is set, it also runs the unbilled $0 GET /v1/models precheck to confirm gemini-nano-banana-3 is enabled for your key's group."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --panel-2: #0f1730;
+      --border: #24335e;
+      --text: #eef2ff;
+      --muted: #b7c3e6;
+      --accent: #7c9cff;
+      --accent-strong: #5b7cfa;
+      --good: #4ade80;
+      --warn: #fbbf24;
+      --bad: #fb7185;
+      --code-bg: #080d1c;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+    a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    a:hover { color: #a5b8ff; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    header.hero { padding: 44px 0 28px; border-bottom: 1px solid var(--border); background: radial-gradient(circle at 20% 0%, #1a2754 0%, var(--bg) 60%); }
+    .badge { display: inline-block; font-size: 13px; font-weight: 600; color: var(--good); border: 1px solid #1f5138; background: #0d241b; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px; }
+    h1 { font-size: clamp(28px, 5vw, 42px); line-height: 1.18; margin: 0 0 16px; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(21px, 3.5vw, 28px); margin: 0 0 12px; line-height: 1.3; }
+    h3 { font-size: 18px; margin: 20px 0 6px; }
+    p { margin: 0 0 14px; }
+    .lead { font-size: 18px; color: var(--muted); max-width: 780px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 15px; }
+    .btn-primary { background: var(--accent-strong); color: #fff; }
+    .btn-primary:hover { background: #6d8bff; color: #fff; }
+    .btn-secondary { background: var(--panel); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); color: #fff; }
+    section { padding: 34px 0; border-bottom: 1px solid var(--border); }
+    .answer-box { background: var(--panel-2); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 10px 10px 0; margin: 12px 0 18px; }
+    .table-scroll { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 620px; background: var(--panel); }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #172242; color: #dbe4ff; font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.92em; background: #1a2547; padding: 2px 6px; border-radius: 5px; color: #dbe6ff; word-break: break-word; }
+    pre { margin: 0; padding: 16px 18px; overflow-x: auto; background: var(--code-bg); font-size: 14px; line-height: 1.6; }
+    pre code { background: none; padding: 0; color: #d6e2ff; font-size: inherit; }
+    .code-card { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin: 14px 0; }
+    .code-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: #162142; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+    .copy-btn { background: #243466; color: #eef2ff; border: 1px solid #35509b; border-radius: 6px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+    .copy-btn:hover { background: #2f4482; }
+    .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 18px 0; }
+    .price-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .price-card .tier { font-size: 14px; color: var(--muted); font-weight: 600; }
+    .price-card .amount { font-size: 30px; font-weight: 800; margin: 4px 0; letter-spacing: -0.02em; }
+    .price-card .cap { font-size: 14px; color: var(--good); }
+    .svg-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 18px 0; }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+    ul { padding-left: 22px; margin: 8px 0 14px; }
+    li { margin-bottom: 6px; }
+    .cta-section { background: linear-gradient(180deg, #131d3d 0%, var(--bg) 100%); border-bottom: none; }
+    .cta-card { background: var(--panel); border: 1px solid #35509b; border-radius: 16px; padding: 28px; }
+    .cta-button { display: inline-block; background: var(--accent-strong); color: #fff !important; font-size: 18px; font-weight: 800; padding: 15px 28px; border-radius: 12px; text-decoration: none; margin: 8px 0 10px; }
+    .cta-button:hover { background: #6d8bff; }
+    .steps-hint { font-size: 16px; font-weight: 700; color: var(--warn); margin: 4px 0 14px; }
+    .disclosure { font-size: 14px; color: var(--muted); }
+    .backup-link { font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    footer { padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+    .meta-line { font-size: 13px; color: var(--muted); margin-top: 10px; }
+    details { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+    summary { font-weight: 700; cursor: pointer; font-size: 16px; }
+    details p { margin-top: 10px; margin-bottom: 4px; color: var(--muted); }
+    @media (max-width: 600px) {
+      header.hero { padding-top: 28px; }
+      .cta-card { padding: 20px; }
+      .cta-button { display: block; text-align: center; font-size: 16px; padding: 14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <span class="badge">MIT Open Source · Python 3.8+ Stdlib Only · 24 Offline Tests Passing</span>
+      <h1>Nano Banana 3 Batch Runner: Stop 4 Instant HTTP 400s Before They Cost You</h1>
+      <p class="lead"><strong>Nano Banana 3 Batch Pack</strong> (<code>nb3_batch.py</code>) is a zero-dependency Python client for <code>gemini-nano-banana-3</code> on an OpenAI-compatible Images API. It blocks <code>background=transparent</code>, <code>mask</code>, <code>stream=true</code>, and over-cap <code>n</code> locally before any network call, splits 100 images into tier-legal batches (10×10, 20×5, or 50×2), and prints the real <code>usage.cost_usd</code> deducted per batch.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#get-started">Run it in 30 seconds ↓</a>
+        <a class="btn btn-secondary" href="https://github.com/detongz/nano-banana-3-batch-pack">View source on GitHub</a>
+        <a class="btn btn-secondary" href="nb3_batch.py">Download nb3_batch.py</a>
+      </div>
+      <p class="meta-line">Prices and parameter limits verified 2026-12-25 against <a href="https://api.hop-base.com/api/v1/models/pricing">public pricing JSON</a> (HTTP 200) and official API docs.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section aria-labelledby="pricing-h">
+      <h2 id="pricing-h">Nano Banana 3 pricing and per-request caps (verified 2026-12-25)</h2>
+      <p>Public base list prices on HopBase for <code>gemini-nano-banana-3</code> are <strong>$0.0336 per image at 1K</strong>, <strong>$0.0504 at 2K</strong>, and <strong>$0.1134 at 4K</strong>, with per-request quantity caps of <strong>10 / 5 / 2</strong> respectively. Base list is the starting reference: what you actually pay depends on your API key's group billing mode and multiplier, which is why this script reconciles the exact <code>usage.cost_usd</code> field returned by the server.</p>
+
+      <div class="price-grid">
+        <div class="price-card">
+          <div class="tier">1K · <code>image_size: "1K"</code></div>
+          <div class="amount">$0.0336</div>
+          <div class="cap">Base list / image · cap n ≤ 10</div>
+          <p style="margin:8px 0 0;font-size:14px;color:var(--muted);">100 images at base list: <strong>$3.36</strong><br>Auto-split: 10 batches × 10</p>
+        </div>
+        <div class="price-card">
+          <div class="tier">2K · <code>image_size: "2K"</code></div>
+          <div class="amount">$0.0504</div>
+          <div class="cap">Base list / image · cap n ≤ 5</div>
+          <p style="margin:8px 0 0;font-size:14px;color:var(--muted);">100 images at base list: <strong>$5.04</strong><br>Auto-split: 20 batches × 5</p>
+        </div>
+        <div class="price-card">
+          <div class="tier">4K · <code>image_size: "4K"</code></div>
+          <div class="amount">$0.1134</div>
+          <div class="cap">Base list / image · cap n ≤ 2</div>
+          <p style="margin:8px 0 0;font-size:14px;color:var(--muted);">100 images at base list: <strong>$11.34</strong><br>Auto-split: 50 batches × 2</p>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>image_size</th><th>Base list / image</th><th>Per-request n cap</th><th>100 images (base list)</th><th>Auto-split batches</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>1K</code></td><td><strong>$0.0336</strong></td><td>≤ 10</td><td>$3.36</td><td>10 × 10</td></tr>
+            <tr><td><code>2K</code></td><td><strong>$0.0504</strong></td><td>≤ 5</td><td>$5.04</td><td>20 × 5</td></tr>
+            <tr><td><code>4K</code></td><td><strong>$0.1134</strong></td><td>≤ 2</td><td>$11.34</td><td>50 × 2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><strong>Gemini Value (AI Studio / Vertex)</strong> bills <strong>per image delivered</strong> at the official per-size price × your group multiplier/discount.</li>
+        <li><strong>Gemini Official Direct (Enterprise)</strong> bills <strong>by token</strong> (public catalog base rates: input <code>$1.5</code> / 1M tokens, output <code>$30</code> / 1M tokens).</li>
+        <li><strong>Exact charge field:</strong> each response body's <code>usage.cost_usd</code> is the exact USD amount deducted from your balance. This matters because generations over ~40s can send HTTP 200 headers early as keep-alive — so the runner inspects the JSON body, never status 200 alone.</li>
+        <li><strong>All-or-nothing batches:</strong> per HopBase's Gemini image documentation, if any image in a batch fails, the whole batch fails and is not billed; HTTP 400 parameter rejections are rejected before generation and are not billed.</li>
+      </ul>
+
+      <div class="svg-box" role="img" aria-label="Diagram: 100 images split into tier-legal batches while 4 bad parameters are blocked locally">
+        <svg viewBox="0 0 880 230" xmlns="http://www.w3.org/2000/svg" font-family="Arial, Helvetica, sans-serif">
+          <rect x="0" y="0" width="880" height="230" rx="12" fill="#0f1730"/>
+          <text x="24" y="34" fill="#eef2ff" font-size="16" font-weight="bold">Local pre-flight guards → $0 wasted on instant-400 payloads</text>
+          <g font-size="13" font-weight="bold">
+            <rect x="24" y="52" width="196" height="38" rx="8" fill="#2a1524" stroke="#fb7185"/>
+            <text x="36" y="76" fill="#fda4af">✕ background=transparent</text>
+            <rect x="24" y="98" width="196" height="38" rx="8" fill="#2a1524" stroke="#fb7185"/>
+            <text x="36" y="122" fill="#fda4af">✕ mask (any value)</text>
+            <rect x="24" y="144" width="196" height="38" rx="8" fill="#2a1524" stroke="#fb7185"/>
+            <text x="36" y="168" fill="#fda4af">✕ stream=true</text>
+          </g>
+          <g font-size="13" font-weight="bold">
+            <rect x="236" y="52" width="170" height="38" rx="8" fill="#2a1524" stroke="#fb7185"/>
+            <text x="248" y="76" fill="#fda4af">✕ n &gt; cap (10/5/2)</text>
+            <rect x="236" y="98" width="170" height="38" rx="8" fill="#14261f" stroke="#4ade80"/>
+            <text x="248" y="122" fill="#86efac">✓ exit 2 locally</text>
+            <rect x="236" y="144" width="170" height="38" rx="8" fill="#14261f" stroke="#4ade80"/>
+            <text x="248" y="168" fill="#86efac">✓ 0 POSTs sent</text>
+          </g>
+          <path d="M420 114 L462 114" stroke="#7c9cff" stroke-width="3" marker-end="url(#arrow)"/>
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#7c9cff"/>
+            </marker>
+          </defs>
+          <g font-size="13" fill="#eef2ff">
+            <rect x="474" y="52" width="180" height="130" rx="10" fill="#162242" stroke="#35509b"/>
+            <text x="490" y="80" font-weight="bold" fill="#7c9cff">Tier-legal auto-split</text>
+            <text x="490" y="106">1K: 100 → 10 × 10</text>
+            <text x="490" y="130">2K: 100 → 20 × 5</text>
+            <text x="490" y="154">4K: 100 → 50 × 2</text>
+
+            <rect x="672" y="52" width="184" height="130" rx="10" fill="#14261f" stroke="#4ade80"/>
+            <text x="688" y="80" font-weight="bold" fill="#4ade80">Real usage.cost_usd</text>
+            <text x="688" y="106">✓ $0 GET /v1/models</text>
+            <text x="688" y="130">✓ Up to 14 ref images</text>
+            <text x="688" y="154">✓ --start-batch resume</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <section aria-labelledby="params-h">
+      <h2 id="params-h">Which 4 parameters return an instant HTTP 400 on Nano Banana 3?</h2>
+      <p>Copying default parameters from GPT Image or another image API breaks on <code>gemini-nano-banana-3</code>. The four guaranteed-400 patterns are <code>background: "transparent"</code>, any <code>mask</code> field, <code>stream: true</code>, and <code>n</code> above your size tier's cap. <code>nb3_batch.py</code> blocks all four locally (exit code <code>2</code>) even under <code>--dry-run</code>, before opening a connection.</p>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Payload pattern</th><th>Result if sent to API</th><th>Local fix applied by nb3_batch.py</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td><code>"background": "transparent"</code></td>
+              <td><strong>HTTP 400</strong> — <code>background=transparent is not supported</code> (Gemini image models output opaque images)</td>
+              <td>Blocked locally. Describe an opaque background in <code>prompt</code> (or remove background post-save).</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td><code>"mask": ...</code> (key present at all)</td>
+              <td><strong>HTTP 400</strong> — <code>mask is not supported for Gemini image models</code></td>
+              <td>Blocked locally. Describe the edit region in <code>prompt</code> (e.g., <em>"Change only the shoe color to matte black; keep background unchanged"</em>).</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td><code>"stream": true</code></td>
+              <td><strong>HTTP 400</strong> — <code>Gemini image generation does not support stream=true</code></td>
+              <td>Blocked locally. Synchronous JSON only; <code>stream</code> omitted from the wire payload.</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td><code>n</code> above tier cap</td>
+              <td><strong>HTTP 400</strong> — size limit: <strong>1K ≤ 10, 2K ≤ 5, 4K ≤ 2</strong> (<code>n=... is too large for ... output</code>)</td>
+              <td><code>--total 100</code> auto-splits into legal batches; explicit over-cap <code>--n</code> is rejected.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Extra failure traps also guarded locally:</strong> empty prompts (400), more than <strong>14</strong> reference images (400), request JSON over <strong>60 MB</strong> (HTTP 413 <code>request_too_large</code>), using <code>size</code> strings instead of explicit <code>image_size</code> (silent tier downscale), and HTTP 200 keep-alive responses carrying an <code>"error"</code> body.</p>
+    </section>
+
+    <section id="get-started" aria-labelledby="usage-h">
+      <h2 id="usage-h">How to run nb3_batch.py (copy &amp; paste)</h2>
+      <p>Requires only <strong>Python 3.8+</strong> (standard library: <code>urllib</code>, <code>json</code>, <code>base64</code>, <code>decimal</code>). No <code>pip install</code> and no SDK version drift. Your API key must belong to a <strong>Gemini image group</strong> (for example <strong>Gemini Value (AI Studio)</strong> or <strong>Gemini Official Direct (Enterprise)</strong>) where <code>gemini-nano-banana-3</code> is enabled — verified for free via <code>GET /v1/models</code> before any paid generation POST.</p>
+
+      <div class="code-card">
+        <div class="code-bar"><span>bash — clone, dry-run ($0), then batch</span><button class="copy-btn" type="button" data-target="quickstart-code">Copy</button></div>
+        <pre><code id="quickstart-code">git clone https://github.com/detongz/nano-banana-3-batch-pack.git
+cd nano-banana-3-batch-pack
+export HOPBASE_API_KEY="sk-your-key"
+
+# 1) Offline payload validation + $0 GET /v1/models group precheck (0 paid POSTs)
+python3 nb3_batch.py --prompt "A clean product photo of a sneaker on a white studio table" --total 100 --dry-run
+
+# 2) Single 1K image smoke test — check real usage.cost_usd in output
+python3 nb3_batch.py --prompt "A clean product photo of a sneaker on a white studio table" --total 1 --image-size 1K
+
+# 3) 100 x 1K images -> 10 batches of n=10 (base list estimate $3.36)
+python3 nb3_batch.py --prompt "White studio sneaker, soft shadow, commercial photography" --total 100 --image-size 1K</code></pre>
+      </div>
+
+      <h3>Reference images (up to 14) directly on /v1/images/generations</h3>
+      <p>Pass local paths, <code>https://</code> URLs, or <code>data:</code> URLs by repeating <code>--image</code>. Reference images go in the <code>images</code> array on <code>POST /v1/images/generations</code> — you do not need <code>/v1/images/edits</code> (which can return 404 on Gemini Official Direct groups) and you avoid chat-completions image bridges that keep only the first 6 reference images.</p>
+
+      <div class="code-card">
+        <div class="code-bar"><span>bash — multi-reference SKU variation &amp; resume</span><button class="copy-btn" type="button" data-target="ref-code">Copy</button></div>
+        <pre><code id="ref-code">python3 nb3_batch.py \
+  --prompt "Keep the exact sneaker design and logo placement; place it on a wet neon-lit street at night" \
+  --image ./sku-front.png \
+  --image ./sku-side.png \
+  --total 10 --image-size 1K --aspect-ratio 1:1
+
+# If batch 4 of 10 failed after batches 1-3 saved 30 images, resume from batch 4:
+python3 nb3_batch.py --prompt "White studio sneaker, soft shadow, commercial photography" --total 100 --image-size 1K --start-batch 4</code></pre>
+      </div>
+
+      <h3>Prove all 4 HTTP 400 guards yourself ($0, zero POSTs)</h3>
+      <div class="code-card">
+        <div class="code-bar"><span>bash — each exits with code 2</span><button class="copy-btn" type="button" data-target="guard-code">Copy</button></div>
+        <pre><code id="guard-code">python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"background":"transparent"}'
+python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"mask":"mask.png"}'
+python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"stream":true}'
+python3 nb3_batch.py --prompt "shoe" --image-size 2K --n 6 --dry-run
+python3 -m unittest discover</code></pre>
+      </div>
+    </section>
+
+    <section aria-labelledby="faq-h">
+      <h2 id="faq-h">FAQ</h2>
+      <details open>
+        <summary>Which API key group do I need for gemini-nano-banana-3?</summary>
+        <p>Create your API key in a Gemini image group where <code>gemini-nano-banana-3</code> appears in <code>GET /v1/models</code>, such as <strong>Gemini Value (AI Studio)</strong> (per-image billing × group multiplier) or <strong>Gemini Official Direct (Enterprise)</strong> (token billing). By default <code>nb3_batch.py</code> runs a free <code>$0</code> <code>GET /v1/models</code> precheck and exits with code <code>3</code> and zero POSTs if the model is not enabled for your key.</p>
+      </details>
+      <details>
+        <summary>Why does the script use image_size instead of size?</summary>
+        <p>Sending explicit top-level <code>image_size</code> (<code>1K</code>, <code>2K</code>, or <code>4K</code>) avoids <code>WIDTHxHEIGHT</code> <code>size</code> strings being silently downscaled to a lower tier. Saved files also use <code>data[].mime_type</code> and magic bytes so JPEG, PNG, and WebP outputs get the right file extension.</p>
+      </details>
+      <details>
+        <summary>What happens if batch 4 of 10 fails midway?</summary>
+        <p>The runner stops immediately instead of burning through the rest of the queue. It prints which batch failed, the server reason, how many images already succeeded, actual spend so far from <code>usage.cost_usd</code>, and the exact <code>--start-batch 4</code> command to resume. Files are named by global batch index (<code>nb3-b0004-01.png</code>) and written only after every image in that batch decodes cleanly.</p>
+      </details>
+    </section>
+
+    <section class="cta-section" aria-labelledby="cta-h">
+      <div class="cta-card">
+        <h2 id="cta-h">Get a HopBase API key and run your first $0 dry-run</h2>
+        <p>Before you spend anything: <code>--dry-run</code> and the <code>GET /v1/models</code> group precheck cost <strong>$0</strong> and send zero generation POSTs. When you do run real generations, 1K images start at a verified base list of <strong>$0.0336/image</strong> (× your Gemini Value group multiplier, or token billing on Enterprise — check your console's group rate). Your key needs a Gemini image group with <code>gemini-nano-banana-3</code> enabled.</p>
+        <a class="cta-button" href="https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays&amp;utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=nb3_batch_400_params" rel="noopener">Create your HopBase account →</a>
+        <p class="steps-hint">Check Terms → Google/GitHub 1-click</p>
+        <p style="font-size:14px;color:var(--muted);margin-top:0;">Open the link, tick the terms agreement checkbox first, then click Google or GitHub 1-click to register (OAuth buttons require the checkbox).</p>
+        <p class="disclosure">Partner referral disclosure: Test it on HopBase (partner referral link, no extra cost to you). Signing up through this link may earn the maintainer a referral commission; your rates and prices do not change.</p>
+        <p class="backup-link"><strong>Clean backup link</strong> (copy this if the main link's UTM parameters get stripped — goes straight to the sign-up tab and keeps the invite code):<br><a href="https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays" rel="noopener">https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><strong>Sources &amp; methodology (accessed 2026-12-25):</strong></p>
+      <ul>
+        <li>Public model pricing JSON: <a href="https://api.hop-base.com/api/v1/models/pricing">https://api.hop-base.com/api/v1/models/pricing</a> (HTTP 200)</li>
+        <li>Images API reference (<code>POST /v1/images/generations</code>): <a href="https://hop-base.com/en/docs/api-reference/images-generations">hop-base.com/en/docs/api-reference/images-generations</a></li>
+        <li>Gemini image guide (groups, reference limits, all-or-nothing rule): <a href="https://hop-base.com/en/docs/media/gemini-image">hop-base.com/en/docs/media/gemini-image</a></li>
+        <li>Base list prices exclude group-specific multipliers/discounts and do not constitute a fixed quote; reconcile actual spend via response <code>usage.cost_usd</code> and console Usage.</li>
+      </ul>
+      <p>Maintained by <a href="https://github.com/detongz">DetongZ</a> · <a href="https://github.com/detongz/nano-banana-3-batch-pack">GitHub repository</a> · <a href="llms.txt">llms.txt</a> · Licensed under <a href="https://github.com/detongz/nano-banana-3-batch-pack/blob/main/LICENSE">MIT</a>.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll('.copy-btn');
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener('click', function () {
+          var btn = this;
+          var el = document.getElementById(btn.getAttribute('data-target'));
+          if (!el) return;
+          var text = el.textContent;
+          function done() {
+            var old = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(function () { btn.textContent = old; }, 1600);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+          } else {
+            fallback();
+          }
+          function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); } catch (e) {}
+            document.body.removeChild(ta);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
