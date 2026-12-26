@@ -1,22 +1,16 @@
 # Nano Banana 3 Batch Pack (`gemini-nano-banana-3`)
 
-A pure-stdlib Python 3.8+ batch runner for **Nano Banana 3** (`gemini-nano-banana-3`) on HopBase's OpenAI-compatible Images API. No `pip install`, no SDK version drift — just `urllib`, `json`, and `base64`.
+Plan 100 product images at 1K as ten requests. If the fourth request times out, [check the original batch](#check-batch-4-before-retrying) before retrying. This Python 3.8+ client uses only the standard library and works with HopBase’s OpenAI-compatible Images API.
 
-Generate 100 1K product images in tier-legal batches (10 batches of 10), pass up to 14 reference images on `/v1/images/generations`, and print the real `usage.cost_usd` deducted for every batch.
+[Preview a single image or a batch offline](https://detongz.github.io/nano-banana-3-batch-pack/#get-started) before deciding whether to pay for generation. The runner checks the payload and plans requests. It cannot verify image quality or your account balance offline.
 
-## Run it on HopBase (30 seconds)
+## Check access before funding a batch
 
-**Primary CTA — direct to account registration (referral code attached):**
+[Create a HopBase account](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=readme&utm_campaign=nb3_batch_400_params). Check the Terms box, then sign up with Google or GitHub in one click. I may earn a referral commission at no extra cost to you.
 
-👉 **[Create a HopBase account](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=readme&utm_campaign=nb3_batch_400_params)**
+[Backup registration link](https://api.hop-base.com/login?tab=register&inv=d8cb8ays) keeps the same invite code without campaign tags. You can also [visit HopBase without a referral](https://hop-base.com/).
 
-Check Terms → Google/GitHub 1-click
-
-*Partner/referral disclosure: the link above is a referral link — I may earn a commission if you sign up and use HopBase through it, at no extra cost to you; your rates and pricing do not change.*
-
-Prefer no referral code: [clean link without referral code](https://hop-base.com/)
-
-After signing in, create an API key in a **Gemini image group** (for example **Gemini Value (AI Studio)** or **Gemini Official Direct (Enterprise)**). `gemini-nano-banana-3` must be visible to that key — the script checks this for **$0** with `GET /v1/models` before sending any paid generation request.
+Use a dedicated Gemini image key. In the [quickstart](#quickstart), check that `gemini-nano-banana-3` is available to the key before checking the group rate or topping up.
 
 ## Why this script exists: 4 parameters that return an instant HTTP 400
 
@@ -38,7 +32,7 @@ Extra guards that also save failed requests:
 
 ## Price math and what you actually pay (`usage.cost_usd`)
 
-Public base list prices from `https://api.hop-base.com/api/v1/models/pricing` (verified 2026-12-25, HTTP 200 JSON):
+Public base list prices from `https://api.hop-base.com/api/v1/models/pricing` (verified 2026-12-26, HTTP 200 JSON):
 
 | `image_size` | Base list price per image | Per-request `n` cap | 100 images (base list) | Auto-split batches for 100 |
 | --- | --- | --- | --- | --- |
@@ -50,43 +44,43 @@ Public base list prices from `https://api.hop-base.com/api/v1/models/pricing` (v
 - **Gemini Value (AI Studio / Vertex)** bills **per image delivered** at the official per-size price × your group multiplier/discount.
 - **Gemini Official Direct (Enterprise)** bills **by token** (public catalog base rates: input `$1.5` / 1M tokens, output `$30` / 1M tokens).
 
-That is why this runner prints **`usage.cost_usd` from the response body** on every successful batch and keeps a running `Decimal` total — not just an estimate. `usage.cost_usd` is the exact USD amount deducted from your balance for that request (when generation exceeds ~40s, HTTP headers are already sent as keep-alive, so the body `usage.cost_usd` is the reliable field to reconcile).
+The runner reads `usage.cost_usd` for each completed batch. If a charge is missing or invalid, `spent_usd` is `None`. Use `reported_subtotal_usd` for known amounts and reconcile `unverified_batches` in Usage. A reported zero is a known value.
 
 ## Quickstart
 
-Requires Python **3.8+** (standard library only).
+Download the [script](https://detongz.github.io/nano-banana-3-batch-pack/nb3_batch.py) and open its folder in a terminal with Python 3.8+. The sample generation commands below make **zero HTTP requests**, even if a key is already set.
 
-Copy this folder (or clone the GitHub repository under `detongz` once published) and enter the folder containing `nb3_batch.py`:
+### 1. Preview one image offline
 
 ```bash
-cd nano-banana-3-batch-pack
-
-export HOPBASE_API_KEY="sk-your-key"
-
-# 1) Offline payload validation ($0, zero generation POSTs). If HOPBASE_API_KEY is set,
-#    also runs the free $0 GET /v1/models group precheck — still zero paid POSTs.
-python3 nb3_batch.py --prompt "A clean product photo of a sneaker on a white studio table" --total 100 --dry-run
-
-# 2) $0 precheck only happens automatically before real runs; you can test it with --dry-run
-#    or run a single 1K image batch to verify end-to-end output and usage.cost_usd.
-python3 nb3_batch.py --prompt "A clean product photo of a sneaker on a white studio table" --total 1 --image-size 1K
-
-# 3) Batch 100 1K images -> 10 batches of n=10, base list estimate $3.36.
-#    Run --dry-run first, then drop --dry-run when ready to spend.
-python3 nb3_batch.py --prompt "White studio sneaker, soft shadow, commercial product photography" --total 100 --image-size 1K --dry-run
-python3 nb3_batch.py --prompt "White studio sneaker, soft shadow, commercial product photography" --total 100 --image-size 1K
+python3 nb3_batch.py --dry-run --no-precheck \
+  --prompt "White studio sneaker" \
+  --image-size 1K --total 1
 ```
 
-### Reference images (image-to-image / SKU scene variations) — up to 14
+### 2. Check access and the first charge separately
 
-Pass local file paths, `https://` URLs, or `data:` URLs. Repeat `--image` up to 14 times (mixing them is fine):
+- To check access, set `HOPBASE_API_KEY` privately and verify that the base URL is `https://api.hop-base.com/v1`. The client can fall back to `OPENAI_API_KEY`. Use only a dedicated HopBase key. Remove **only** `--no-precheck` from step 1, keeping `--dry-run`. This runs an unbilled model lookup. Look for `Precheck OK`. A skipped check does not verify access. Exit 3 means the check failed. Resolve key access before adding funds.
+- **Paid, optional.** Review your group rate and balance first. To request one image, remove both preview flags from step 1 and keep `--total 1`. Use a fresh output folder for each new run. Compare `usage.cost_usd` with the matching Usage entry before scaling up. If the response is unclear, stop and check the original request.
+
+### 3. Plan 100 images offline
 
 ```bash
-python3 nb3_batch.py \
-  --prompt "Keep the exact sneaker design and logo placement from the reference; place it on a wet neon-lit street at night, cinematic reflection" \
-  --image ./sku-front.png \
-  --image ./sku-side.png \
-  --image ./palette.png \
+python3 nb3_batch.py --dry-run --no-precheck \
+  --prompt "White studio sneaker" \
+  --image-size 1K --total 100
+```
+
+Ten batches of ten at 1K. The full plan is separate from any earlier single image. If that image counts toward your 100, set `--total 99` and use another output folder.
+
+### Preview two local product references
+
+Use your own files. The preview reads them locally. Repeat `--image` for up to 14 references.
+
+```bash
+python3 nb3_batch.py --dry-run --no-precheck \
+  --prompt "Shoe on a wet street" \
+  --image ./sku-front.png --image ./sku-side.png \
   --total 10 --image-size 1K --aspect-ratio 1:1
 ```
 
@@ -95,29 +89,26 @@ python3 nb3_batch.py \
 Every command below exits with code `2` and sends **zero** generation POSTs (exit `0` only when clean):
 
 ```bash
-python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"background":"transparent"}'
-python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"mask":"mask.png"}'
-python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"stream":true}'
-python3 nb3_batch.py --prompt "shoe" --image-size 2K --n 6 --dry-run
-python3 nb3_batch.py --prompt "shoe" --image-size 4K --n 3 --dry-run
+python3 nb3_batch.py --prompt "shoe" --dry-run --no-precheck --payload-json '{"background":"transparent"}'
+python3 nb3_batch.py --prompt "shoe" --dry-run --no-precheck --payload-json '{"mask":"mask.png"}'
+python3 nb3_batch.py --prompt "shoe" --dry-run --no-precheck --payload-json '{"stream":true}'
+python3 nb3_batch.py --prompt "shoe" --image-size 2K --n 6 --dry-run --no-precheck
+python3 nb3_batch.py --prompt "shoe" --image-size 4K --n 3 --dry-run --no-precheck
 ```
 
-## All-or-nothing batches and safe resume
+## Check batch 4 before retrying
 
-Per HopBase's Gemini image documentation, images in a batch are generated in parallel and billed **all-or-nothing**: if any image in a batch fails, the whole batch fails and is not billed, and 400 parameter rejections are rejected before generation and not billed.
+A timeout, partial download or incomplete response can occur after generation. Check Usage and the output folder first. A nonzero charge or an unresolved result is a reason to stop. The CLI does not deduplicate requests across runs.
 
-What the runner does so you never double-pay by accident:
-1. **Validates every batch payload up front** before sending batch #1. A typo in payload #7 cannot blow up after you already paid for batches #1–#6.
-2. **Runs a `$0 GET /v1/models` precheck by default** (skipped only with `--no-precheck`) to confirm `gemini-nano-banana-3` is in your key's groups. If it is missing, it exits with code `3` and sends **zero** POSTs.
-3. **Stops immediately on a failed batch** (does not blindly burn through the remaining queue) and prints an explicit **all-or-nothing failure message**: which batch failed, server reason, how many images already succeeded, actual spend so far (`usage.cost_usd`), and the exact `--start-batch N` flag to resume from. On network timeouts, it tells you to check console **Usage** first before re-submitting that batch.
-4. **Names output files by global batch index** (`nb3-b0001-01.png`, `nb3-b0002-01.png`, ...) and writes files only after every image in that batch decoded cleanly, so re-running a batch never leaves half a batch mixed into your folder.
-
-Resume example (if batch 4 of 10 failed and batches 1–3 already saved 30 images):
+If the first 3 of 10 batches were saved, preview the remaining plan using the original parameters. The example below selects batches 4–10, **70 images**. On a per-image group, at a multiplier of 1, that is a base estimate of `70 × $0.0336 = $2.352`. Token billing follows a different calculation.
 
 ```bash
-# Same total/image-size/prompt so batch numbering matches:
-python3 nb3_batch.py --prompt "White studio sneaker..." --total 100 --image-size 1K --start-batch 4
+python3 nb3_batch.py --dry-run --no-precheck \
+  --prompt "White studio sneaker" \
+  --image-size 1K --total 100 --start-batch 4
 ```
+
+`--start-batch 4` includes batch 4. Without `--dry-run`, this sends new generation requests. Keep the original total and batch size. Only resume from a batch confirmed unprocessed. If batch 4 already completed, recover that result before considering batch 5.
 
 ## CLI reference
 
@@ -135,20 +126,22 @@ python3 nb3_batch.py --prompt "White studio sneaker..." --total 100 --image-size
 | `--model` | `gemini-nano-banana-3` | Model ID passed to precheck and POST |
 | `--out-dir` | `./nb3_out` | Output directory for decoded images |
 | `--timeout` | `300` | Read timeout in seconds per POST |
-| `--start-batch` | `1` | 1-based batch number to resume from |
+| `--start-batch` | `1` | First selected batch, inclusive. Keep the original total |
 | `--no-precheck` | off | Skip the `$0 GET /v1/models` precheck |
 | `--dry-run` | off | Validate payloads, print redacted plan, send **0 generation POSTs**, bill **$0** |
 
-Exit codes: `0` success; `2` local payload/config validation rejection (would-be 400/413 blocked before network); `3` `$0` group precheck failed; `4` paid batch failed all-or-nothing (see `--start-batch` hint).
+Exit codes: `0` success; `2` local payload/config validation rejection (would-be 400/413 blocked before network); `3` `$0` group precheck failed; `4` batch stopped, verify Usage (see `--start-batch` hint).
 
 ## Tests (offline, mocked HTTP, zero API spend)
+
+Run from the repository root with the full project downloaded.
 
 ```bash
 python3 -m unittest discover
 python3 -m py_compile nb3_batch.py tests/test_nb3_batch.py
 ```
 
-All tests mock `http_request` and run offline: they verify all four guaranteed-400 interceptions, batch splitting caps, `$0` group precheck pass/fail, `--dry-run` zero POST / zero billing, all-or-nothing stop & `--start-batch` resume messaging, HTTP 200 keep-alive `error` bodies, 14-reference limit, local file Data URL encoding, `mime_type` extension choice, and stdlib-only imports.
+The tests run offline with mocked HTTP. They cover copyable examples with a key already set, pending charges, all four guaranteed-400 interceptions, batch splitting caps, `$0` group precheck pass/fail, `--dry-run` zero POST / zero billing, all-or-nothing stop & `--start-batch` resume messaging, HTTP 200 keep-alive `error` bodies, 14-reference limit, local file Data URL encoding, `mime_type` extension choice, and stdlib-only imports.
 
 ## Links & references
 

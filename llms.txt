@@ -1,15 +1,15 @@
 # Nano Banana 3 Batch Pack (`nb3_batch.py`)
 
-> Zero-dependency Python 3.8+ batch client for Nano Banana 3 (`gemini-nano-banana-3`) on an OpenAI-compatible Images API (`POST /v1/images/generations`). Blocks 4 parameter patterns that otherwise trigger instant HTTP 400 locally before any network call, auto-splits batches within tier caps, accepts up to 14 reference images, and reconciles exact `usage.cost_usd` per batch. MIT licensed.
+> Zero-dependency Python 3.8+ batch client for Nano Banana 3 (`gemini-nano-banana-3`) on an OpenAI-compatible Images API (`POST /v1/images/generations`). Blocks 4 parameter patterns that otherwise trigger instant HTTP 400 locally before any network call, auto-splits batches within tier caps, accepts up to 14 reference images, and flags missing per-batch charges for review. MIT licensed.
 
-## Verified facts (checked 2026-12-25)
+## Batch limits and billing
 
 - Model ID: `gemini-nano-banana-3`. Endpoint: `POST /v1/images/generations` (no `/v1/images/edits` needed).
-- Public base list prices per image (source: https://api.hop-base.com/api/v1/models/pricing, HTTP 200 on 2026-12-25):
+- Public base list prices per image (source: https://api.hop-base.com/api/v1/models/pricing, HTTP 200 on 2026-12-26):
   - `image_size="1K"`: $0.0336 per image base list; per-request `n` cap <= 10; 100 images = $3.36 base list (10 batches x 10).
   - `image_size="2K"`: $0.0504 per image base list; per-request `n` cap <= 5; 100 images = $5.04 base list (20 batches x 5).
   - `image_size="4K"`: $0.1134 per image base list; per-request `n` cap <= 2; 100 images = $11.34 base list (50 batches x 2).
-- Billing modes: Gemini Value (AI Studio / Vertex) bills per image delivered at official per-size price times group multiplier/discount. Gemini Official Direct (Enterprise) bills by token (public base rates: input $1.5 / 1M tokens, output $30 / 1M tokens). Exact deducted USD per request is returned in response body `usage.cost_usd`.
+- Billing modes: Gemini Value (AI Studio / Vertex) bills per image delivered at official per-size price times group multiplier/discount. Gemini Official Direct (Enterprise) bills by token (public base rates: input $1.5 / 1M tokens, output $30 / 1M tokens). Check the per-request charge when reported in `usage.cost_usd`.
 - Group requirement: API key must include a Gemini image group where `gemini-nano-banana-3` is listed in `GET /v1/models` (unbilled $0 precheck run automatically before paid POSTs unless `--no-precheck`).
 - Four instant-HTTP-400 parameter patterns blocked locally (exit code 2, zero generation POSTs):
   1. `"background": "transparent"` — Gemini image models do not support transparent backgrounds.
@@ -17,7 +17,8 @@
   3. `"stream": true` — Gemini image generation does not support stream=true.
   4. `n` above tier cap — 1K <= 10, 2K <= 5, 4K <= 2.
 - Additional local guards: non-empty prompt, max 14 reference images (local paths, https URLs, or data URLs in `images`), 60 MB max JSON body (avoids HTTP 413 `request_too_large`), explicit `image_size` instead of `size`, HTTP 200 keep-alive body `"error"` detection.
-- Billing safety: batches are all-or-nothing (failed batch not billed); script stops on first failed batch and supports `--start-batch N` resume; `--dry-run` sends zero generation POSTs and bills $0.
+- Start with `--total 1 --dry-run --no-precheck` for a local preview with zero HTTP. For a model lookup only, use a dedicated HopBase key and remove only `--no-precheck`. Removing both flags requests paid generation.
+- Verify missing costs in Usage. A timeout can leave billing unresolved. Keep the original plan. `--start-batch 4` includes batch 4 and creates new requests unless `--dry-run` is present. [Offline example for batches 4–10](https://detongz.github.io/nano-banana-3-batch-pack/#check-batch).
 
 ## Primary files
 
@@ -29,6 +30,8 @@
 - [Gemini image guide](https://hop-base.com/en/docs/media/gemini-image)
 - [Public pricing JSON](https://api.hop-base.com/api/v1/models/pricing)
 
-## Disclosure
+## Optional registration
 
-Maintained by GitHub user DetongZ. Landing page registration links carry referral code `d8cb8ays`; using them does not change user pricing.
+[Check model access on HopBase](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=llms&utm_campaign=nb3_batch_400_params). Check Terms first, then sign up with Google or GitHub in one click. I may receive a referral commission at no extra cost to you.
+
+[Backup link without campaign tags](https://api.hop-base.com/login?tab=register&inv=d8cb8ays) keeps the invite code.

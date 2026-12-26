@@ -9,6 +9,7 @@ Endpoints used:
 import argparse
 import base64
 import binascii
+import http.client
 import json
 import mimetypes
 import os
@@ -353,7 +354,10 @@ def preflight_models(
     timeout: float = 30.0,
 ) -> List[str]:
     url = base_url.rstrip("/") + "/models"
-    status, _headers, body = http_request("GET", url, api_key, body=None, timeout=timeout)
+    try:
+        status, _headers, body = http_request("GET", url, api_key, body=None, timeout=timeout)
+    except (NB3NetworkError, http.client.HTTPException, OSError) as exc:
+        raise GroupPrecheckError("Model check failed. Zero POST requests sent: %s" % exc) from exc
     if status != 200:
         raise GroupPrecheckError(
             "$0 GET %s precheck failed with HTTP %d: %s" % (url, status, format_error_detail(body))
@@ -400,7 +404,8 @@ def _extract_cost_usd(body: Mapping[str, Any]) -> Optional[Decimal]:
     usage = body.get("usage")
     if isinstance(usage, dict) and usage.get("cost_usd") is not None:
         try:
-            return Decimal(str(usage["cost_usd"]))
+            cost = Decimal(str(usage["cost_usd"]))
+            return cost if cost.is_finite() and cost >= 0 else None
         except InvalidOperation:
             return None
     return None
@@ -408,7 +413,7 @@ def _extract_cost_usd(body: Mapping[str, Any]) -> Optional[Decimal]:
 
 def _fmt_usd(value: Optional[Decimal]) -> str:
     if value is None:
-        return "n/a (field absent in response)"
+        return "pending verification (check Usage)"
     return "$" + format(value, ".8f")
 
 
@@ -435,29 +440,27 @@ def run_batches(
     if not validated:
         raise NB3ConfigError("No batches to run.")
 
-    image_size = validated[0]["image_size"]
-    unit_price = BASE_LIST_USD_PER_IMAGE[image_size]
-    planned_images = sum(p["n"] for p in validated)
-    planned_est = unit_price * planned_images
-
+    selected = validated[start_batch - 1:]
     if dry_run:
+        planned_images = sum(p["n"] for p in selected)
+        planned_est = sum(BASE_LIST_USD_PER_IMAGE[p["image_size"]] * p["n"] for p in selected)
         log("DRY RUN — validating payloads locally and sending ZERO paid POST requests.")
         if precheck and api_key:
-            ids = preflight_models(base_url, api_key, validated[0]["model"], min(timeout, 30.0))
-            log("Precheck OK ($0 GET /v1/models): model %s FOUND among %d visible models." % (validated[0]["model"], len(ids)))
+            ids = preflight_models(base_url, api_key, selected[0]["model"], min(timeout, 30.0))
+            log("Precheck OK ($0 GET /v1/models): model %s FOUND among %d visible models." % (selected[0]["model"], len(ids)))
         elif precheck and not api_key:
             log("Precheck skipped (no API key supplied). Set HOPBASE_API_KEY to also test the $0 GET /v1/models group check.")
         preview_batch = _redact_for_display(validated[start_batch - 1])
         log("First selected batch #%d payload preview: %s" % (start_batch, json.dumps(preview_batch, ensure_ascii=False)))
         log(
-            "Plan: %d batch(es), %d image(s) at %s. Estimated base list cost = %d x %s = %s "
+            "Plan from batch #%d: %d batch(es), %d image(s). Estimated base list cost = %s "
             "(actual charge follows your key group; check usage.cost_usd on billed runs)."
-            % (len(validated), planned_images, image_size, planned_images, _fmt_usd(unit_price), _fmt_usd(planned_est))
+            % (start_batch, len(selected), planned_images, _fmt_usd(planned_est))
         )
         log("Dry run result: 0 POST /v1/images/generations requests sent; billed usage.cost_usd = $0.00000000 ($0 charged).")
         return {
             "dry_run": True,
-            "batches_planned": len(validated),
+            "batches_planned": len(selected),
             "images_planned": planned_images,
             "estimated_base_list_usd": planned_est,
             "spent_usd": Decimal("0"),
@@ -471,10 +474,11 @@ def run_batches(
         )
 
     if precheck:
-        ids = preflight_models(base_url, api_key, validated[0]["model"], min(timeout, 30.0))
-        log("Precheck OK ($0 GET /v1/models): model %s FOUND among %d visible models." % (validated[0]["model"], len(ids)))
+        ids = preflight_models(base_url, api_key, selected[0]["model"], min(timeout, 30.0))
+        log("Precheck OK ($0 GET /v1/models): model %s FOUND among %d visible models." % (selected[0]["model"], len(ids)))
 
     total_cost = Decimal("0")
+    unverified: List[int] = []
     done_images = 0
     saved_files: List[str] = []
     post_calls = 0
@@ -487,27 +491,20 @@ def run_batches(
         post_calls += 1
         log(
             "Submitting batch %d/%d (POST /v1/images/generations, model=%s, n=%d, image_size=%s, refs=%d)..."
-            % (batch_num, total_batches, payload["model"], payload["n"], image_size, len(payload.get("images", [])))
+            % (batch_num, total_batches, payload["model"], payload["n"], payload["image_size"], len(payload.get("images", [])))
         )
         try:
             status, _resp_headers, resp_body = http_request(
                 "POST", generations_url, api_key, body=body_bytes, timeout=timeout
             )
-        except NB3NetworkError as exc:
-            spent_now = _fmt_usd(total_cost)
-            msg = (
-                "\n=== BATCH %d/%d NETWORK FAILURE (all-or-nothing batch rule) ===\n"
-                "Error: %s\n"
-                "All-or-nothing: within one request, if any image fails the whole batch fails and is not billed; "
-                "however, a client timeout can happen after the server finished. Check your console Usage before "
-                "re-sending this batch.\n"
-                "Already completed in this run: batches %d..%d (%d images saved, %s in usage.cost_usd — do NOT re-run those).\n"
-                "Resume command: add --start-batch %d (and lower --total if needed so remaining batches line up).\n"
-                % (
-                    batch_num, total_batches, exc, start_batch, batch_num - 1, done_images, spent_now, batch_num,
-                )
-            )
-            raise AllOrNothingBatchError(msg)
+        except (NB3NetworkError, http.client.HTTPException, OSError) as exc:
+            raise AllOrNothingBatchError(
+                "Batch %d/%d: network failure (%s). Billing pending verification. "
+                "Check Usage before retrying. Do not resubmit if charged or unresolved. "
+                "Only if confirmed unprocessed, keep the original plan and use --start-batch %d. "
+                "Earlier batches saved %d images; reported subtotal %s."
+                % (batch_num, total_batches, exc, batch_num, done_images, _fmt_usd(total_cost))
+            ) from exc
 
         items = resp_body.get("data") if isinstance(resp_body, dict) else None
         has_error_field = isinstance(resp_body, dict) and resp_body.get("error") is not None
@@ -517,32 +514,25 @@ def run_batches(
             and all(isinstance(it, dict) and not it.get("error") and it.get("b64_json") for it in items)
         )
         if status != 200 or has_error_field or not items_ok:
-            reason = format_error_detail(resp_body)
+            # A partial payload may contain base64 image data. Keep it out of the error log.
+            detail = resp_body
+            if isinstance(resp_body, dict) and "data" in resp_body:
+                detail = {k: v for k, v in resp_body.items() if k != "data"}
+            reason = format_error_detail(detail)
             if status == 200 and (has_error_field or not items_ok):
                 reason = "HTTP 200 keep-alive response did NOT contain %d valid images (treating as failed batch): %s" % (
                     payload["n"], reason
                 )
             failed_cost = _extract_cost_usd(resp_body) if isinstance(resp_body, dict) else None
-            cost_note = (
-                "Response reported usage.cost_usd = %s." % _fmt_usd(failed_cost)
-                if failed_cost is not None
-                else "Per all-or-nothing + pre-generation 400 rules, this failed batch is not billed (no usage.cost_usd charge reported)."
-            )
             msg = (
-                "\n=== BATCH %d/%d FAILED (all-or-nothing) ===\n"
-                "HTTP status: %d\n"
-                "Server reason: %s\n"
-                "All-or-nothing rule: within a batch, if any image fails the whole batch fails and is not billed; "
-                "400 parameter rejections happen before generation and are not billed. %s\n"
-                "Completed before failure: batches %d..%d succeeded -> %d image(s) saved in %s, charged so far %s "
-                "(sum of usage.cost_usd). Batches %d..%d were NOT run.\n"
-                "How to resume WITHOUT paying for finished batches again: fix the cause (or rephrase the prompt if "
-                "400/502 model refusal), check console Usage, then re-run with --start-batch %d.\n"
-                % (
-                    batch_num, total_batches, status, reason, cost_note,
-                    start_batch, batch_num - 1, done_images, out_dir, _fmt_usd(total_cost),
-                    batch_num, total_batches, batch_num,
-                )
+                "Batch %d/%d stopped (all-or-nothing). HTTP %d: %s\n"
+                "Response usage.cost_usd: %s. This batch was submitted. No later batch was sent.\n"
+                "Earlier batches saved %d image(s). Reported subtotal only: %s.\n"
+                "Check console Usage. Only if confirmed unprocessed, "
+                "fix the issue and use --start-batch %d with the original plan. "
+                "If charged or unresolved, do not resubmit."
+                % (batch_num, total_batches, status, reason, _fmt_usd(failed_cost),
+                   done_images, _fmt_usd(total_cost), batch_num)
             )
             raise AllOrNothingBatchError(msg)
 
@@ -550,10 +540,10 @@ def run_batches(
         for idx, item in enumerate(items, start=1):
             try:
                 raw_img = base64.b64decode(item["b64_json"], validate=True)
-            except (binascii.Error, ValueError) as exc:
+            except (binascii.Error, ValueError, TypeError) as exc:
                 raise AllOrNothingBatchError(
                     "Batch %d/%d returned invalid base64 in data[%d] (%s); nothing from this batch was written. "
-                    "Check Usage before deciding whether to resume with --start-batch %d."
+                    "Check Usage. Do not use --start-batch %d if charged or unresolved."
                     % (batch_num, total_batches, idx - 1, exc, batch_num)
                 )
             ext = _ext_for_item(item, raw_img)
@@ -571,21 +561,28 @@ def run_batches(
         cost_usd = _extract_cost_usd(resp_body)
         if cost_usd is not None:
             total_cost += cost_usd
+        else:
+            unverified.append(batch_num)
         done_images += len(batch_files)
         saved_files.extend(batch_files)
         log(
-            "Batch %d/%d OK: saved %d image(s) to %s | usage.cost_usd = %s | cumulative usage.cost_usd = %s"
+            "Batch %d/%d OK: saved %d image(s) to %s | usage.cost_usd = %s | reported subtotal = %s"
             % (batch_num, total_batches, len(batch_files), out_dir, _fmt_usd(cost_usd), _fmt_usd(total_cost))
         )
 
-    log(
-        "Done: %d batch(es) run from batch #%d, %d image(s) saved in %s. Total charged (sum of usage.cost_usd) = %s."
-        % (total_batches - start_batch + 1, start_batch, done_images, out_dir, _fmt_usd(total_cost))
-    )
+    if unverified:
+        log("Billing pending verification for batches %s. Check Usage before retrying. "
+            "Reported subtotal only: %s." % (unverified, _fmt_usd(total_cost)))
+    else:
+        log("Done: %d batch(es) run from batch #%d, %d image(s) saved in %s. "
+            "Total charged (sum of usage.cost_usd) = %s."
+            % (len(selected), start_batch, done_images, out_dir, _fmt_usd(total_cost)))
     return {
         "dry_run": False,
         "images_saved": done_images,
-        "spent_usd": total_cost,
+        "spent_usd": None if unverified else total_cost,
+        "reported_subtotal_usd": total_cost,
+        "unverified_batches": unverified,
         "post_calls": post_calls,
         "saved_files": saved_files,
     }
@@ -644,7 +641,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Model ID (default: %(default)s)")
     parser.add_argument("--out-dir", default="./nb3_out", help="Directory for decoded images (default: %(default)s)")
     parser.add_argument("--timeout", type=float, default=300.0, help="Per-request read timeout in seconds (default: 300)")
-    parser.add_argument("--start-batch", type=int, default=1, help="1-based batch index to start from (for resuming after a failure)")
+    parser.add_argument("--start-batch", type=int, default=1, help="First batch to include. Check Usage before resuming. Use --dry-run --no-precheck to preview.")
     parser.add_argument("--no-precheck", action="store_true", help="Skip the $0 GET /v1/models group precheck")
     parser.add_argument("--dry-run", action="store_true", help="Validate payloads and print plan; send 0 generation POSTs and bill $0")
     return parser

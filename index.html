@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nano Banana 3 Batch API: Avoid 4 HTTP 400s ($0.0336/img)</title>
-  <meta name="description" content="Free stdlib Python batch runner for Nano Banana 3 (gemini-nano-banana-3). Blocks 4 instant-HTTP-400 parameters locally, splits 1K/2K/4K batches within caps (10/5/2), and prints real usage.cost_usd.">
+  <title>Nano Banana 3 Batch API | Preview costs before generating</title>
+  <meta name="description" content="Free stdlib Python batch runner for Nano Banana 3 (gemini-nano-banana-3). Blocks 4 instant-HTTP-400 parameters locally, splits 1K/2K/4K batches within caps (10/5/2), and flags missing costs.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <link rel="canonical" href="https://detongz.github.io/nano-banana-3-batch-pack/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Nano Banana 3 Batch Pack">
-  <meta property="og:title" content="Nano Banana 3 Batch API: Avoid 4 HTTP 400s ($0.0336/img)">
+  <meta property="og:title" content="Nano Banana 3 Batch API | Preview costs before generating">
   <meta property="og:description" content="Zero-dependency Python batch runner that blocks background=transparent, mask, stream=true, and over-cap n before any network call. Verified base list $0.0336 / $0.0504 / $0.1134 per image.">
   <meta property="og:url" content="https://detongz.github.io/nano-banana-3-batch-pack/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Nano Banana 3 Batch API: Avoid 4 HTTP 400s">
-  <meta name="twitter:description" content="4 local HTTP 400 guards, tier-legal auto-splitting (1K≤10, 2K≤5, 4K≤2), up to 14 reference images, real usage.cost_usd totals. Pure Python stdlib.">
+  <meta name="twitter:description" content="4 local HTTP 400 guards, tier-legal auto-splitting (1K≤10, 2K≤5, 4K≤2), up to 14 reference images, reported charges and missing-cost warnings. Pure Python stdlib.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -29,7 +29,7 @@
     "softwareVersion": "1.0",
     "license": "https://opensource.org/licenses/MIT",
     "isAccessibleForFree": true,
-    "dateModified": "2026-12-25",
+    "dateModified": "2026-12-26",
     "author": {
       "@type": "Person",
       "name": "DetongZ",
@@ -39,14 +39,14 @@
       "@type": "Offer",
       "price": "0",
       "priceCurrency": "USD",
-      "description": "The Python script is free and open source (MIT). Model API generation is billed separately by the provider; public base list prices verified 2026-12-25 are $0.0336 (1K), $0.0504 (2K), and $0.1134 (4K) per image before group multipliers or token billing."
+      "description": "The Python script is free and open source (MIT). Model API generation is billed separately by the provider; public base list prices verified 2026-12-26 are $0.0336 (1K), $0.0504 (2K), and $0.1134 (4K) per image before group multipliers or token billing."
     },
     "featureList": [
       "Local HTTP 400 pre-flight guards for background=transparent, mask, stream=true, and n above tier cap",
       "Automatic batch splitting within 1K<=10, 2K<=5, 4K<=2 per-request caps",
       "Up to 14 reference images on POST /v1/images/generations (URLs, Data URLs, or local paths)",
       "$0 GET /v1/models group precheck and --dry-run payload validation before paid POSTs",
-      "Real per-batch and running total usage.cost_usd reporting, all-or-nothing stop, and --start-batch resume"
+      "Per-batch cost reporting, pending verification for missing costs, and offline resume estimates"
     ],
     "codeRepository": "https://github.com/detongz/nano-banana-3-batch-pack"
   }
@@ -69,7 +69,7 @@
         "name": "How much does Nano Banana 3 cost per image on HopBase?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Public base list prices verified 2026-12-25 from https://api.hop-base.com/api/v1/models/pricing are $0.0336 per 1K image, $0.0504 per 2K image, and $0.1134 per 4K image. Gemini Value (AI Studio / Vertex) bills per image delivered at official per-size price times your group multiplier/discount; Gemini Official Direct (Enterprise) bills by token ($1.5 per 1M input tokens, $30 per 1M output tokens base list). nb3_batch.py prints the exact deducted usage.cost_usd from each response."
+          "text": "Public base list prices verified 2026-12-26 from https://api.hop-base.com/api/v1/models/pricing are $0.0336 per 1K image, $0.0504 per 2K image, and $0.1134 per 4K image. Gemini Value (AI Studio / Vertex) bills per image delivered at official per-size price times your group multiplier/discount; Gemini Official Direct (Enterprise) bills by token ($1.5 per 1M input tokens, $30 per 1M output tokens base list). The runner shows usage.cost_usd when reported. Check missing charges in Usage."
         }
       },
       {
@@ -85,7 +85,7 @@
         "name": "Does --dry-run cost money or send generation requests?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. --dry-run validates all batch payloads locally, prints a redacted plan, and sends zero generation POSTs ($0 spend). If HOPBASE_API_KEY is set, it also runs the unbilled $0 GET /v1/models precheck to confirm gemini-nano-banana-3 is enabled for your key's group."
+          "text": "No. --dry-run validates all batch payloads locally, prints a redacted plan, and sends zero generation POSTs ($0 spend). If a key is available and --no-precheck is omitted, it also runs the unbilled $0 GET /v1/models precheck to confirm gemini-nano-banana-3 is enabled for your key's group."
         }
       }
     ]
@@ -161,7 +161,7 @@
     .cta-button:hover { background: #6d8bff; }
     .steps-hint { font-size: 16px; font-weight: 700; color: var(--warn); margin: 4px 0 14px; }
     .disclosure { font-size: 14px; color: var(--muted); }
-    .backup-link { font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    .backup-link { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
     footer { padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
     .meta-line { font-size: 13px; color: var(--muted); margin-top: 10px; }
     details { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
@@ -172,27 +172,35 @@
       .cta-card { padding: 20px; }
       .cta-button { display: block; text-align: center; font-size: 16px; padding: 14px 16px; }
     }
+    .copy-btn { min-width: 76px; min-height: 40px; flex-shrink: 0; }
+    .code-bar { gap: 12px; }
+    .wrap { overflow-wrap: anywhere; }
+    .code-card pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 480px) {
+      .code-card pre { padding: 14px 12px; font-size: 13px; }
+      ol { padding-left: 22px; }
+    }
   </style>
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <span class="badge">MIT Open Source · Python 3.8+ Stdlib Only · 24 Offline Tests Passing</span>
-      <h1>Nano Banana 3 Batch Runner: Stop 4 Instant HTTP 400s Before They Cost You</h1>
-      <p class="lead"><strong>Nano Banana 3 Batch Pack</strong> (<code>nb3_batch.py</code>) is a zero-dependency Python client for <code>gemini-nano-banana-3</code> on an OpenAI-compatible Images API. It blocks <code>background=transparent</code>, <code>mask</code>, <code>stream=true</code>, and over-cap <code>n</code> locally before any network call, splits 100 images into tier-legal batches (10×10, 20×5, or 50×2), and prints the real <code>usage.cost_usd</code> deducted per batch.</p>
+      <span class="badge">Python 3.8+ · Standard library · MIT</span>
+      <h1>Nano Banana 3 Batch Runner</h1>
+      <p class="lead">Planning 100 product images at 1K? Preview the ten requests offline before spending anything. If a run stops at batch 4, <a href="#check-batch">check what happened</a> before you send another request.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#get-started">Run it in 30 seconds ↓</a>
+        <a class="btn btn-primary" href="#get-started">Preview a request offline ↓</a>
         <a class="btn btn-secondary" href="https://github.com/detongz/nano-banana-3-batch-pack">View source on GitHub</a>
-        <a class="btn btn-secondary" href="nb3_batch.py">Download nb3_batch.py</a>
+        <a class="btn btn-secondary" href="nb3_batch.py" download>Download nb3_batch.py</a>
       </div>
-      <p class="meta-line">Prices and parameter limits verified 2026-12-25 against <a href="https://api.hop-base.com/api/v1/models/pricing">public pricing JSON</a> (HTTP 200) and official API docs.</p>
+      <p class="meta-line">Prices checked 2026-12-26 against <a href="https://api.hop-base.com/api/v1/models/pricing">public pricing JSON</a> (HTTP 200) and official API docs.</p>
     </div>
   </header>
 
   <main class="wrap">
     <section aria-labelledby="pricing-h">
-      <h2 id="pricing-h">Nano Banana 3 pricing and per-request caps (verified 2026-12-25)</h2>
-      <p>Public base list prices on HopBase for <code>gemini-nano-banana-3</code> are <strong>$0.0336 per image at 1K</strong>, <strong>$0.0504 at 2K</strong>, and <strong>$0.1134 at 4K</strong>, with per-request quantity caps of <strong>10 / 5 / 2</strong> respectively. Base list is the starting reference: what you actually pay depends on your API key's group billing mode and multiplier, which is why this script reconciles the exact <code>usage.cost_usd</code> field returned by the server.</p>
+      <h2 id="pricing-h">Nano Banana 3 pricing and per-request caps</h2>
+      <p>Public base list prices on HopBase for <code>gemini-nano-banana-3</code> are <strong>$0.0336 per image at 1K</strong>, <strong>$0.0504 at 2K</strong>, and <strong>$0.1134 at 4K</strong>, with per-request quantity caps of <strong>10 / 5 / 2</strong> respectively. Base list is the starting reference: what you actually pay depends on your API key's group billing mode and multiplier, which is why you should check the returned <code>usage.cost_usd</code> against Usage.</p>
 
       <div class="price-grid">
         <div class="price-card">
@@ -230,8 +238,8 @@
       <ul>
         <li><strong>Gemini Value (AI Studio / Vertex)</strong> bills <strong>per image delivered</strong> at the official per-size price × your group multiplier/discount.</li>
         <li><strong>Gemini Official Direct (Enterprise)</strong> bills <strong>by token</strong> (public catalog base rates: input <code>$1.5</code> / 1M tokens, output <code>$30</code> / 1M tokens).</li>
-        <li><strong>Exact charge field:</strong> each response body's <code>usage.cost_usd</code> is the exact USD amount deducted from your balance. This matters because generations over ~40s can send HTTP 200 headers early as keep-alive — so the runner inspects the JSON body, never status 200 alone.</li>
-        <li><strong>All-or-nothing batches:</strong> per HopBase's Gemini image documentation, if any image in a batch fails, the whole batch fails and is not billed; HTTP 400 parameter rejections are rejected before generation and are not billed.</li>
+        <li><strong>Check the charge.</strong> Match <code>usage.cost_usd</code> to the request in Usage. An explicit zero is different from a missing value. If any amount is missing or invalid, the runner shows a subtotal and marks the total pending.</li>
+        <li><strong>Check incomplete responses.</strong> A local timeout or an HTTP 200 with a partial body leaves the outcome uncertain. Check Usage before you retry.</li>
       </ul>
 
       <div class="svg-box" role="img" aria-label="Diagram: 100 images split into tier-legal batches while 4 bad parameters are blocked locally">
@@ -268,10 +276,10 @@
             <text x="490" y="154">4K: 100 → 50 × 2</text>
 
             <rect x="672" y="52" width="184" height="130" rx="10" fill="#14261f" stroke="#4ade80"/>
-            <text x="688" y="80" font-weight="bold" fill="#4ade80">Real usage.cost_usd</text>
+            <text x="688" y="80" font-weight="bold" fill="#4ade80">Verify cost_usd</text>
             <text x="688" y="106">✓ $0 GET /v1/models</text>
             <text x="688" y="130">✓ Up to 14 ref images</text>
-            <text x="688" y="154">✓ --start-batch resume</text>
+            <text x="688" y="154">Check before retry</text>
           </g>
         </svg>
       </div>
@@ -317,48 +325,61 @@
     </section>
 
     <section id="get-started" aria-labelledby="usage-h">
-      <h2 id="usage-h">How to run nb3_batch.py (copy &amp; paste)</h2>
-      <p>Requires only <strong>Python 3.8+</strong> (standard library: <code>urllib</code>, <code>json</code>, <code>base64</code>, <code>decimal</code>). No <code>pip install</code> and no SDK version drift. Your API key must belong to a <strong>Gemini image group</strong> (for example <strong>Gemini Value (AI Studio)</strong> or <strong>Gemini Official Direct (Enterprise)</strong>) where <code>gemini-nano-banana-3</code> is enabled — verified for free via <code>GET /v1/models</code> before any paid generation POST.</p>
-
+      <h2 id="usage-h">Preview costs before generating</h2>
+      <p>Download <a href="nb3_batch.py" download>nb3_batch.py</a> and open its folder in a terminal with Python 3.8+. Each preview below runs locally without a key or network request. It shows the payload and base estimate. It does not generate images.</p>
+      <h3>Start with one image</h3>
       <div class="code-card">
-        <div class="code-bar"><span>bash — clone, dry-run ($0), then batch</span><button class="copy-btn" type="button" data-target="quickstart-code">Copy</button></div>
-        <pre><code id="quickstart-code">git clone https://github.com/detongz/nano-banana-3-batch-pack.git
-cd nano-banana-3-batch-pack
-export HOPBASE_API_KEY="sk-your-key"
-
-# 1) Offline payload validation + $0 GET /v1/models group precheck (0 paid POSTs)
-python3 nb3_batch.py --prompt "A clean product photo of a sneaker on a white studio table" --total 100 --dry-run
-
-# 2) Single 1K image smoke test — check real usage.cost_usd in output
-python3 nb3_batch.py --prompt "A clean product photo of a sneaker on a white studio table" --total 1 --image-size 1K
-
-# 3) 100 x 1K images -> 10 batches of n=10 (base list estimate $3.36)
-python3 nb3_batch.py --prompt "White studio sneaker, soft shadow, commercial photography" --total 100 --image-size 1K</code></pre>
+        <div class="code-bar"><span>Offline · 1 image</span><button class="copy-btn" type="button" data-target="quickstart-code" aria-label="Copy Offline · 1 image">Copy</button></div>
+        <pre><code id="quickstart-code">python3 nb3_batch.py --dry-run \
+  --no-precheck \
+  --prompt "White studio sneaker" \
+  --image-size 1K --total 1</code></pre>
       </div>
-
-      <h3>Reference images (up to 14) directly on /v1/images/generations</h3>
-      <p>Pass local paths, <code>https://</code> URLs, or <code>data:</code> URLs by repeating <code>--image</code>. Reference images go in the <code>images</code> array on <code>POST /v1/images/generations</code> — you do not need <code>/v1/images/edits</code> (which can return 404 on Gemini Official Direct groups) and you avoid chat-completions image bridges that keep only the first 6 reference images.</p>
-
+      <ol>
+        <li><strong>Check model access.</strong> Set a dedicated <code>HOPBASE_API_KEY</code> privately. Verify the base URL is <code>https://api.hop-base.com/v1</code>. The script can fall back to <code>OPENAI_API_KEY</code>. Remove only <code>--no-precheck</code> and keep <code>--dry-run</code> for an unbilled model lookup. Look for <code>Precheck OK</code>. A skipped check does not verify access. <a href="#cta-h">Need an account?</a></li>
+        <li><strong>Optional paid step.</strong> Check your group rate and balance. Only when ready to pay, remove both preview flags from the single-image command. Keep <code>--total 1</code>. Compare the reported charge with Usage before scaling up.</li>
+      </ol>
+      <h3>Plan a full batch</h3>
+      <p>100 images at 1K split into ten requests. If you already have one usable image and need 100 in total, plan 99 more. Choose a fresh output folder to avoid overwriting prior images.</p>
       <div class="code-card">
-        <div class="code-bar"><span>bash — multi-reference SKU variation &amp; resume</span><button class="copy-btn" type="button" data-target="ref-code">Copy</button></div>
-        <pre><code id="ref-code">python3 nb3_batch.py \
-  --prompt "Keep the exact sneaker design and logo placement; place it on a wet neon-lit street at night" \
+        <div class="code-bar"><span>Offline · 100 images</span><button class="copy-btn" type="button" data-target="plan-code" aria-label="Copy Offline · 100 images">Copy</button></div>
+        <pre><code id="plan-code">python3 nb3_batch.py --dry-run \
+  --no-precheck \
+  --prompt "White studio sneaker" \
+  --image-size 1K --total 100</code></pre>
+      </div>
+      <h3>Preview a product variation</h3>
+      <p>Replace the two file paths with your own product photos. Up to 14 references can go into one request.</p>
+      <div class="code-card">
+        <div class="code-bar"><span>Offline · local reference files</span><button class="copy-btn" type="button" data-target="ref-code" aria-label="Copy Offline · local reference files">Copy</button></div>
+        <pre><code id="ref-code">python3 nb3_batch.py --dry-run \
+  --no-precheck \
+  --prompt "Shoe on a wet street" \
   --image ./sku-front.png \
   --image ./sku-side.png \
-  --total 10 --image-size 1K --aspect-ratio 1:1
-
-# If batch 4 of 10 failed after batches 1-3 saved 30 images, resume from batch 4:
-python3 nb3_batch.py --prompt "White studio sneaker, soft shadow, commercial photography" --total 100 --image-size 1K --start-batch 4</code></pre>
+  --total 10 --image-size 1K \
+  --aspect-ratio 1:1</code></pre>
       </div>
-
-      <h3>Prove all 4 HTTP 400 guards yourself ($0, zero POSTs)</h3>
+      <h3 id="check-batch">What if batch 4 timed out?</h3>
+      <p>First match the original request in Usage. If the charge or outcome is unclear, stop. The runner cannot detect a previous submission across runs. The example keeps the original total and includes batch 4 in the remaining work.</p>
       <div class="code-card">
-        <div class="code-bar"><span>bash — each exits with code 2</span><button class="copy-btn" type="button" data-target="guard-code">Copy</button></div>
-        <pre><code id="guard-code">python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"background":"transparent"}'
-python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"mask":"mask.png"}'
-python3 nb3_batch.py --prompt "shoe" --dry-run --payload-json '{"stream":true}'
-python3 nb3_batch.py --prompt "shoe" --image-size 2K --n 6 --dry-run
-python3 -m unittest discover</code></pre>
+        <div class="code-bar"><span>Offline · batches 4–10</span><button class="copy-btn" type="button" data-target="resume-code" aria-label="Copy Offline · batches 4–10">Copy</button></div>
+        <pre><code id="resume-code">python3 nb3_batch.py --dry-run \
+  --no-precheck \
+  --prompt "White studio sneaker" \
+  --image-size 1K --total 100 \
+  --start-batch 4</code></pre>
+      </div>
+      <p><strong>7 batches × 10 = 70 images.</strong> At the 1K per-image base rate with a multiplier of 1, this is 70 × $0.0336 = $2.352. Token-billed groups use a different calculation. Without <code>--dry-run</code>, resuming sends new generation requests.</p>
+
+      <h3>Test the four local checks for invalid parameters</h3>
+      <div class="code-card">
+        <div class="code-bar"><span>Offline · expected exit code 2</span><button class="copy-btn" type="button" data-target="guard-code" aria-label="Copy offline parameter checks">Copy</button></div>
+        <pre><code id="guard-code">python3 nb3_batch.py --prompt "shoe" --dry-run --no-precheck --payload-json '{"background":"transparent"}'
+python3 nb3_batch.py --prompt "shoe" --dry-run --no-precheck --payload-json '{"mask":"mask.png"}'
+python3 nb3_batch.py --prompt "shoe" --dry-run --no-precheck --payload-json '{"stream":true}'
+python3 nb3_batch.py --prompt "shoe" --image-size 2K --n 6 --dry-run --no-precheck
+python3 nb3_batch.py --prompt "shoe" --image-size 4K --n 3 --dry-run --no-precheck</code></pre>
       </div>
     </section>
 
@@ -374,26 +395,25 @@ python3 -m unittest discover</code></pre>
       </details>
       <details>
         <summary>What happens if batch 4 of 10 fails midway?</summary>
-        <p>The runner stops immediately instead of burning through the rest of the queue. It prints which batch failed, the server reason, how many images already succeeded, actual spend so far from <code>usage.cost_usd</code>, and the exact <code>--start-batch 4</code> command to resume. Files are named by global batch index (<code>nb3-b0004-01.png</code>) and written only after every image in that batch decodes cleanly.</p>
+        <p>Check the original batch in Usage. A restart from batch 4 includes that batch and may incur another charge. If it already completed, recover its output first. Use <a href="#check-batch">the remaining-batch preview</a> before any paid retry.</p>
       </details>
     </section>
 
     <section class="cta-section" aria-labelledby="cta-h">
       <div class="cta-card">
-        <h2 id="cta-h">Get a HopBase API key and run your first $0 dry-run</h2>
-        <p>Before you spend anything: <code>--dry-run</code> and the <code>GET /v1/models</code> group precheck cost <strong>$0</strong> and send zero generation POSTs. When you do run real generations, 1K images start at a verified base list of <strong>$0.0336/image</strong> (× your Gemini Value group multiplier, or token billing on Enterprise — check your console's group rate). Your key needs a Gemini image group with <code>gemini-nano-banana-3</code> enabled.</p>
+        <h2 id="cta-h">Check your HopBase model access</h2>
+        <p>Use <code>--dry-run</code> with a dedicated key to check that <code>GET /v1/models</code> lists <code>gemini-nano-banana-3</code>. Check the group rate before adding funds. The model lookup is unbilled. Image generation costs extra.</p>
         <a class="cta-button" href="https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays&amp;utm_source=github_pages&amp;utm_medium=tool&amp;utm_campaign=nb3_batch_400_params" rel="noopener">Create your HopBase account →</a>
-        <p class="steps-hint">Check Terms → Google/GitHub 1-click</p>
-        <p style="font-size:14px;color:var(--muted);margin-top:0;">Open the link, tick the terms agreement checkbox first, then click Google or GitHub 1-click to register (OAuth buttons require the checkbox).</p>
-        <p class="disclosure">Partner referral disclosure: Test it on HopBase (partner referral link, no extra cost to you). Signing up through this link may earn the maintainer a referral commission; your rates and prices do not change.</p>
-        <p class="backup-link"><strong>Clean backup link</strong> (copy this if the main link's UTM parameters get stripped — goes straight to the sign-up tab and keeps the invite code):<br><a href="https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays" rel="noopener">https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays</a></p>
+        <p class="steps-hint">Check the Terms box, then sign up with Google or GitHub in one click.</p>
+        <p class="disclosure">I may earn a referral commission if you register through these links, at no extra cost to you.</p>
+        <p class="backup-link"><a href="https://api.hop-base.com/login?tab=register&amp;inv=d8cb8ays" rel="noopener">Backup registration link</a> with the same invite code and no campaign tags.</p>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap">
-      <p><strong>Sources &amp; methodology (accessed 2026-12-25):</strong></p>
+      <p><strong>Sources &amp; methodology:</strong></p>
       <ul>
         <li>Public model pricing JSON: <a href="https://api.hop-base.com/api/v1/models/pricing">https://api.hop-base.com/api/v1/models/pricing</a> (HTTP 200)</li>
         <li>Images API reference (<code>POST /v1/images/generations</code>): <a href="https://hop-base.com/en/docs/api-reference/images-generations">hop-base.com/en/docs/api-reference/images-generations</a></li>
@@ -428,7 +448,7 @@ python3 -m unittest discover</code></pre>
             ta.value = text;
             document.body.appendChild(ta);
             ta.select();
-            try { document.execCommand('copy'); done(); } catch (e) {}
+            try { if (document.execCommand('copy')) done(); } catch (e) {}
             document.body.removeChild(ta);
           }
         });

@@ -1,8 +1,12 @@
 import ast
 import base64
+import html
+import http.client
 import json
 import os
 import py_compile
+import re
+import shlex
 import ssl
 import sys
 import tempfile
@@ -260,6 +264,72 @@ class TestDryRunZeroBilling(Nb3BatchTestCase):
 
 
 class TestAllOrNothingAndBillingOutput(Nb3BatchTestCase):
+    def test_offline_resume_counts_only_remaining_images(self):
+        with mock.patch.object(nb3_batch, "http_request") as http_mock:
+            plan = nb3_batch.run_batches(
+                nb3_batch.build_payloads("shoe", total=100), api_key="unused", dry_run=True,
+                precheck=False, start_batch=4, log=lambda s: None)
+            http_mock.assert_not_called()
+        self.assertEqual((plan["batches_planned"], plan["images_planned"]), (7, 70))
+        self.assertEqual(plan["estimated_base_list_usd"], Decimal("2.3520"))
+
+    def test_missing_or_invalid_cost_is_not_a_zero_charge(self):
+        for value in (None, "NaN", "bogus", "-1", "Infinity"):
+            with self.subTest(cost=value):
+                first = ok_gen_body(cost_usd="0.15")
+                last = ok_gen_body(cost_usd=value)
+                if value is None:
+                    del last["usage"]["cost_usd"]
+                lines = []
+                with mock.patch.object(nb3_batch, "http_request",
+                                       side_effect=[(200, {}, first), (200, {}, last)]):
+                    result = nb3_batch.run_batches(
+                        nb3_batch.build_payloads("shoe", total=2, batch_size=1),
+                        api_key="test", precheck=False, out_dir=self.out_dir, log=lines.append)
+                self.assertIsNone(result["spent_usd"])
+                self.assertEqual(result["reported_subtotal_usd"], Decimal("0.15"))
+                self.assertEqual(result["unverified_batches"], [2])
+                self.assertNotIn("Total charged", " ".join(lines))
+
+    def test_explicit_zero_cost_is_known(self):
+        with mock.patch.object(nb3_batch, "http_request", return_value=(200, {}, ok_gen_body(cost_usd=0))):
+            result = nb3_batch.run_batches(nb3_batch.build_payloads("shoe", 1),
+                                           api_key="test", precheck=False,
+                                           out_dir=self.out_dir, log=lambda s: None)
+        self.assertEqual(result["spent_usd"], Decimal("0"))
+        self.assertEqual(result["unverified_batches"], [])
+
+    def test_incomplete_read_does_not_retry(self):
+        with mock.patch.object(nb3_batch, "http_request",
+                               side_effect=http.client.IncompleteRead(b"partial")) as req:
+            with self.assertRaisesRegex(nb3_batch.AllOrNothingBatchError, "pending verification"):
+                nb3_batch.run_batches(nb3_batch.build_payloads("shoe", 20),
+                                      api_key="test", precheck=False, log=lambda s: None)
+            self.assertEqual(req.call_count, 1)
+
+    def test_unconfirmed_batch_never_promises_zero_charge_or_retries(self):
+        for status, body in [(429, {}), (503, None), (200, {"_non_json_body": "unavailable"}),
+                             (200, {"data": [{}]})]:
+            with self.subTest(status=status, body=body):
+                with mock.patch.object(nb3_batch, "http_request", return_value=(status, {}, body)) as req:
+                    with self.assertRaises(nb3_batch.AllOrNothingBatchError) as ctx:
+                        nb3_batch.run_batches(nb3_batch.build_payloads("shoe", 2, batch_size=1),
+                                              api_key="test", precheck=False, log=lambda s: None)
+                self.assertEqual(req.call_count, 1)
+                self.assertIn("pending verification", str(ctx.exception))
+                self.assertNotIn("not billed", str(ctx.exception))
+
+    def test_partial_200_preserves_reported_cost(self):
+        with mock.patch.object(nb3_batch, "http_request",
+                               return_value=(200, {}, ok_gen_body(n=1, cost_usd="0.2"))) as req:
+            with self.assertRaises(nb3_batch.AllOrNothingBatchError) as ctx:
+                nb3_batch.run_batches(nb3_batch.build_payloads("shoe", 20),
+                                      api_key="test", precheck=False, log=lambda s: None)
+            self.assertIn("$0.20000000", str(ctx.exception))
+            self.assertIn("do not resubmit", str(ctx.exception))
+            self.assertNotIn(PNG_B64, str(ctx.exception))
+            self.assertEqual(req.call_count, 1)
+
     def test_failed_batch_stops_aborts_with_resume_hint_and_keeps_prior_outputs(self):
         def handler(call_no, body):
             if call_no == 1:
@@ -278,7 +348,8 @@ class TestAllOrNothingAndBillingOutput(Nb3BatchTestCase):
         self.assertEqual(len(fake.post_calls), 2, "Batch 3 must NOT run after batch 2 fails")
         self.assertIn("2/3", msg)
         self.assertIn("all-or-nothing", msg.lower())
-        self.assertIn("not billed", msg.lower())
+        self.assertIn("pending verification", msg.lower())
+        self.assertNotIn("failed batch is not billed", msg.lower())
         self.assertIn("--start-batch 2", msg)
         self.assertIn("$0.33600000", msg)
         self.assertIn("usage.cost_usd", "\n".join(logs))
@@ -448,6 +519,28 @@ class TestReferenceImagesAndPayloadLimits(Nb3BatchTestCase):
 
 
 class TestStdlibAndSafetyGuarantees(Nb3BatchTestCase):
+    def test_copyable_batch_examples_are_offline_even_with_a_key(self):
+        for name in ("README.md", "index.html"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as fh:
+                source = html.unescape(fh.read()).replace("\\\n", " ")
+            examples = re.findall(r"python3 nb3_batch[.]py [^\n<]+", source)
+            self.assertTrue(examples, name)
+            for example in examples:
+                with self.subTest(document=name, example=example):
+                    args = shlex.split(example)[2:]
+                    self.assertIn("--dry-run", args)
+                    self.assertIn("--no-precheck", args)
+                    for i, arg in enumerate(args):
+                        if arg == "--image":
+                            path = os.path.join(self.tmp.name, os.path.basename(args[i + 1]))
+                            with open(path, "wb") as fh:
+                                fh.write(PNG_BYTES)
+                            args[i + 1] = path
+                    rc, _, fake = self.run_cli(args + ["--api-key", "offline-test"])
+                    invalid = "--payload-json" in args or "--n" in args
+                    self.assertEqual(rc, 2 if invalid else 0)
+                    self.assertEqual(fake.calls, [])
+
     def test_py_compile_and_stdlib_only_imports(self):
         src_path = os.path.join(ROOT, "nb3_batch.py")
         pyc_path = os.path.join(self.tmp.name, "nb3_batch.pyc")
@@ -456,7 +549,7 @@ class TestStdlibAndSafetyGuarantees(Nb3BatchTestCase):
             tree = ast.parse(fh.read())
         stdlib_names = {
             "argparse", "base64", "binascii", "json", "mimetypes", "os", "socket", "ssl",
-            "sys", "urllib", "decimal", "typing",
+            "sys", "urllib", "http", "decimal", "typing",
         }
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
