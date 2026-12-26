@@ -6,7 +6,7 @@ Plan 100 product images at 1K as ten requests. If the fourth request times out, 
 
 ## Check access before funding a batch
 
-[Create a HopBase account](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=readme&utm_campaign=nb3_batch_400_params). Check the Terms box, then sign up with Google or GitHub in one click. I may earn a referral commission at no extra cost to you.
+[Create a HopBase account](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=readme&utm_campaign=nb3_batch_400_params). On Create account, enter your email and the six-digit verification code. Review the terms and check the box if you agree, then select Next. I may earn a referral commission at no extra cost to you.
 
 [Backup registration link](https://api.hop-base.com/login?tab=register&inv=d8cb8ays) keeps the same invite code without campaign tags. You can also [visit HopBase without a referral](https://hop-base.com/).
 
