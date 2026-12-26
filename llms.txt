@@ -32,6 +32,6 @@
 
 ## Optional registration
 
-[Check model access on HopBase](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=llms&utm_campaign=nb3_batch_400_params). Check Terms first, then sign up with Google or GitHub in one click. I may receive a referral commission at no extra cost to you.
+[Check model access on HopBase](https://api.hop-base.com/login?tab=register&inv=d8cb8ays&utm_source=github&utm_medium=llms&utm_campaign=nb3_batch_400_params). On Create account, enter your email and the six-digit verification code. Review the terms and check the box if you agree, then select Next. I may receive a referral commission at no extra cost to you.
 
 [Backup link without campaign tags](https://api.hop-base.com/login?tab=register&inv=d8cb8ays) keeps the invite code.
